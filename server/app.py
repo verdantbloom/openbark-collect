@@ -29,7 +29,7 @@ async def submit(audio: UploadFile = File(...), dog_id: str = Form(...),
     (DATA / f"{clip_id}{ext}").write_bytes(blob)
     meta = {"clip_id": clip_id, "dog_id": dog_id, "breed": breed, "age_years": age_years,
             "sex": sex, "size": size, "situation": situation, "outcome": outcome,
-            "audio_file": f"{clip_id}{ext}", "license": "CC-BY-4.0",
+            "audio_file": f"{clip_id}{ext}", "license": "CC0-1.0",
             "submitted_utc": datetime.datetime.utcnow().isoformat() + "Z"}
     (DATA / f"{clip_id}.json").write_text(json.dumps(meta, indent=2))
     return {"ok": True, "clip_id": clip_id}
