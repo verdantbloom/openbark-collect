@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenBark - contribute a bark</title>
+<style>body{font-family:system-ui;max-width:32rem;margin:2rem auto;padding:0 1rem}label{display:block;margin:.6rem 0}button{font-size:1.1rem;padding:.6rem 1rem}</style>
+</head><body>
+<h1>Help us understand dogs</h1>
+<p>Record your dog barking and tell us what was going on. Data is released openly (CC-BY-4.0).
+Please never upset your dog to get a recording.</p>
+<form id="f">
+<label>Dog nickname/ID (reuse it for every clip of the same dog) <input name="dog_id" required></label>
+<label>Breed <input name="breed"></label>
+<label>Age (years) <input name="age_years" type="number" step="0.5"></label>
+<label>Sex <select name="sex"><option></option><option>female</option><option>male</option></select></label>
+<label>Size <select name="size"><option></option><option>small</option><option>medium</option><option>large</option></select></label>
+<label>What was happening? <select name="situation" required>
+<option value="doorbell">Doorbell / knock</option><option value="stranger">Stranger</option>
+<option value="wants_food">Wants food</option><option value="wants_out">Wants out</option>
+<option value="play">Play</option><option value="alone">Left alone</option>
+<option value="other_dog">Another dog</option><option value="pain_startle">Pain / startled</option>
+<option value="other">Other</option></select></label>
+<label>What happened next? <input name="outcome"></label>
+<p><button type="button" id="rec">Record</button> <span id="st"></span></p>
+<label><input type="checkbox" name="consent" value="true" required> I own this recording and release it under CC-BY-4.0.</label>
+<button type="submit">Submit</button>
+</form>
+<script>
+let blob=null,mr=null,chunks=[];
+rec.onclick=async()=>{
+ if(mr&&mr.state==="recording"){mr.stop();return}
+ const s=await navigator.mediaDevices.getUserMedia({audio:true});
+ mr=new MediaRecorder(s);chunks=[];
+ mr.ondataavailable=e=>chunks.push(e.data);
+ mr.onstop=()=>{blob=new Blob(chunks,{type:mr.mimeType});st.textContent="Recorded "+Math.round(blob.size/1024)+" KB";rec.textContent="Re-record";s.getTracks().forEach(t=>t.stop())};
+ mr.start();st.textContent="Recording... tap again to stop";rec.textContent="Stop";
+ setTimeout(()=>mr.state==="recording"&&mr.stop(),30000);
+};
+f.onsubmit=async e=>{
+ e.preventDefault(); if(!blob){alert("Record first");return}
+ const fd=new FormData(f); fd.append("audio",blob,"clip.webm");
+ const r=await fetch("/api/submit",{method:"POST",body:fd});
+ st.textContent=r.ok?"Thank you! Clip saved.":"Error: "+await r.text();
+};
+</script></body></html>
